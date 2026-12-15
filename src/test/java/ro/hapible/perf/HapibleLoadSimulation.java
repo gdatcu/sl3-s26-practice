@@ -43,6 +43,8 @@ public class HapibleLoadSimulation extends Simulation {
                     .body(StringBody("{\"username\":\"#{username}\",\"password\":\"#{pass}\"}"))
                     .check(status().is(200))
                     .check(jsonPath("$.token").saveAs("authToken"))   // corelare (JSON Extractor)
+                    // GET /jobs este public: token-ul ar merge in header doar la endpoint-uri protejate:
+                    // .header("Authorization", "Bearer #{authToken}")
             )
             .during(Duration.ofSeconds(DURATION_SEC)).on(
                 exec(
@@ -50,7 +52,6 @@ public class HapibleLoadSimulation extends Simulation {
                         .get("/jobs")
                         .queryParam("page", session -> 1 + (int) (Math.random() * 5))
                         .queryParam("per_page", 10)
-                        .header("Authorization", "Bearer #{authToken}")
                         .check(status().is(200))
                         .check(jsonPath("$.items[*].id").findRandom().saveAs("jobId"))
                 )
@@ -59,7 +60,6 @@ public class HapibleLoadSimulation extends Simulation {
                     http("GET /jobs?id (detalii)")
                         .get("/jobs")
                         .queryParam("id", "#{jobId}")
-                        .header("Authorization", "Bearer #{authToken}")
                         .check(status().is(200))
                         .check(jsonPath("$.id").isEL("#{jobId}"))
                 )
