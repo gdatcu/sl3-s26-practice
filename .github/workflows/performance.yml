@@ -64,6 +64,10 @@ jobs:
             BODY=$(printf '{"name":"SL3 S26 CI %s","username":"%s","email":"%s@example.com","password":"%s","role":"candidate"}' "$i" "$U" "$U" "$PASS")
             CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST https://apps.qualiadept.eu/hapible/api/register \
                    -H "Content-Type: application/json" -d "$BODY")
+            if grep -q "wsidchk" resp.json; then
+              echo "::error::Serverul a raspuns cu pagina anti-bot (\"One moment, please...\"), nu cu API-ul. Este protectia hostingului, nu un bug in test: ruleaza din nou workflow-ul peste cateva minute (vezi Curs 25, FAQ 2.7)."
+              exit 1
+            fi
             echo "register $U -> $CODE $(cat resp.json)"
             [ "$CODE" = "201" ] || exit 1
             echo "$U" >> users.tmp
@@ -139,6 +143,10 @@ jobs:
             BODY=$(printf '{"name":"SL3 S26 CI %s","username":"%s","email":"%s@example.com","password":"%s","role":"candidate"}' "$i" "$U" "$U" "$PASS")
             CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST https://apps.qualiadept.eu/hapible/api/register \
                    -H "Content-Type: application/json" -d "$BODY")
+            if grep -q "wsidchk" resp.json; then
+              echo "::error::Serverul a raspuns cu pagina anti-bot (\"One moment, please...\"), nu cu API-ul. Este protectia hostingului, nu un bug in test: ruleaza din nou workflow-ul peste cateva minute (vezi Curs 25, FAQ 2.7)."
+              exit 1
+            fi
             echo "register $U -> $CODE $(cat resp.json)"
             [ "$CODE" = "201" ] || exit 1
             echo "$U" >> users.tmp
