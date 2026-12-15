@@ -34,7 +34,7 @@ public class HapibleLoadSimulation extends Simulation {
     private final FeederBuilder<String> users = csv("data/users.csv").circular();
 
     // --- Scenariul unui candidat ---
-    private final ScenarioBuilder candidat = scenario("Candidat: login -> joburi -> detalii")
+    private final ScenarioBuilder candidat = scenario("Candidat: login -> profil -> joburi -> detalii")
             .feed(users)
             .exec(session -> session.set("pass", PASS))
             .exec(
@@ -43,8 +43,16 @@ public class HapibleLoadSimulation extends Simulation {
                     .body(StringBody("{\"username\":\"#{username}\",\"password\":\"#{pass}\"}"))
                     .check(status().is(200))
                     .check(jsonPath("$.token").saveAs("authToken"))   // corelare (JSON Extractor)
-                    // GET /jobs este public: token-ul ar merge in header doar la endpoint-uri protejate:
-                    // .header("Authorization", "Bearer #{authToken}")
+            )
+            .exec(
+                // Endpoint protejat: token-ul merge in header (HTTP Header Manager in JMeter).
+                // GET /jobs de mai jos este public, deci acolo NU trimitem token-ul.
+                http("GET /users (profil, cu token)")
+                    .get("/users")
+                    .header("Authorization", "Bearer #{authToken}")
+                    .check(status().is(200))
+                    // prinde bug-ul din dec. 2026: login-ul spunea "candidate", in DB rolul era gol
+                    .check(jsonPath("$.role").is("candidate"))
             )
             .during(Duration.ofSeconds(DURATION_SEC)).on(
                 exec(
