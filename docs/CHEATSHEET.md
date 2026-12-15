@@ -46,9 +46,10 @@ Versiunea HTML (cu butoane de copiere): https://gdatcu.github.io/sl3-s26-practic
 | `${username}` | Valoarea din coloana `username` a fișierului `users.csv` (CSV Data Set Config). | 4.4 |
 | `$.token` | JSON Path pentru token-ul din răspunsul `POST /hapible/api/auth`. | 4.4 |
 | `$.items[*].id`  + Match No. `0` | Alege un id de job aleator din listă. | 4.4 |
-| `Authorization: Bearer ${authToken}` | Header-ul care trimite token-ul la request-urile următoare. | 4.4 |
+| `Authorization: Bearer ${authToken}` | Header-ul pentru endpoint-urile protejate; în script doar la `GET /users` (nu la `GET /jobs`, care e public). | 4.4 |
 | `Content-Type: application/json` | Header obligatoriu la `POST /auth`, ca serverul să citească JSON-ul. | 4.4 |
 | `httpclient4.validate_after_inactivity=500`  +  `httpclient4.retrycount=1` | Din `hapible.properties`: evită `NoHttpResponseException` pe conexiuni keep-alive închise de server. | 4.5 |
+| JSON Assertion: `$.role` = `candidate` | Verifică și conținutul profilului, nu doar statusul 200. | 4.4 |
 
 ## C.5 Gatling: rulare
 
@@ -72,6 +73,8 @@ Versiunea HTML (cu butoane de copiere): https://gdatcu.github.io/sl3-s26-practic
 | `injectOpen(rampUsers(5).during(Duration.ofSeconds(30)))` | Model deschis: 5 utilizatori noi sosesc în 30 de secunde. | 4.6, 4.7 |
 | `global().responseTime().percentile(95.0).lt(3000)` | KPI: p95 sub 3 secunde, altfel build-ul pică. | 4.6 |
 | `global().failedRequests().percent().is(0.0)` | KPI: 0% erori. | 4.6 |
+| `.header("Authorization", "Bearer #{authToken}")` | Trimite token-ul doar la request-ul protejat (`GET /users`). | 4.6 |
+| `jsonPath("$.role").is("candidate")` | Verifică rolul din profil (prinde bug-ul cu rolul gol). | 4.6 |
 
 ## C.7 hapible API: endpoint-urile folosite
 
@@ -79,6 +82,7 @@ Versiunea HTML (cu butoane de copiere): https://gdatcu.github.io/sl3-s26-practic
 |---|---|---|
 | `POST /hapible/api/register` | Creează un cont (name, username, email, password ≥ 8, role = candidate). | 4.4 |
 | `POST /hapible/api/auth` | Login cu username + password; întoarce `token` (valabil 7 zile). | 4.4 |
+| `GET /hapible/api/users` | Profilul propriu (cere `Authorization: Bearer <token>`); rolul trebuie să fie `candidate`. | 4.4 |
 | `GET /hapible/api/jobs?page=1&per_page=10` | Lista de joburi (publică, paginată). | 4.4 |
 | `GET /hapible/api/jobs?id=965` | Detaliile unui job. | 4.4 |
 | `POST /hapible/api/apply` | Aplicare cu CV (multipart: job_id, message, resume). Doar candidat, o dată per job. | 4.4 |
