@@ -9,7 +9,7 @@ import static io.gatling.javaapi.core.CoreDsl.*;
 import static io.gatling.javaapi.http.HttpDsl.*;
 
 /**
- * Curs 26, 4.6: acelasi scenariu ca in JMeter (Login -> Lista joburi -> Detalii job), scris ca cod.
+ * Curs 26, 4.6: acelasi scenariu ca in JMeter (Login -> Profil cu token -> Lista joburi -> Detalii job), scris ca cod.
  *
  * Rulare:
  *   mvn gatling:test -Dpass=PAROLA -Dusers=5 -Dramp=30 -Dduration=60
