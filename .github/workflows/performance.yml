@@ -5,6 +5,7 @@ name: Performance tests (JMeter + Gatling) - S26
 on:
   push:
     branches: [ "main" ]
+    paths-ignore: [ "docs/**", "README.md" ]
   workflow_dispatch:
     inputs:
       users:
