@@ -1,0 +1,158 @@
+name: Performance tests (JMeter + Gatling) - S26
+
+# Ruleaza la push si manual. Sarcina este MICA intentionat (5 utilizatori, 1 minut):
+# serverul hapible este unul de curs, nu un mediu dedicat de performanta.
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "Utilizatori virtuali (max 10 pe serverul de curs)"
+        default: "5"
+      duration:
+        description: "Durata in secunde"
+        default: "60"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  USERS: ${{ github.event.inputs.users || '5' }}
+  DURATION: ${{ github.event.inputs.duration || '60' }}
+  RAMP: "20"
+  JMETER_VERSION: "5.6.3"
+
+jobs:
+  jmeter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Install JMeter ${{ env.JMETER_VERSION }}
+        run: |
+          URL="https://dlcdn.apache.org/jmeter/binaries/apache-jmeter-${JMETER_VERSION}.tgz"
+          curl -fsSL "$URL" -o jmeter.tgz || curl -fsSL "https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-${JMETER_VERSION}.tgz" -o jmeter.tgz
+          tar -xzf jmeter.tgz
+          echo "$PWD/apache-jmeter-${JMETER_VERSION}/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare test users (secret HAPIBLE_PASS sau conturi noi)
+        env:
+          SECRET_PASS: ${{ secrets.HAPIBLE_PASS }}
+        run: |
+          if [ -n "$SECRET_PASS" ]; then
+            echo "Folosesc conturile din users.csv si secretul HAPIBLE_PASS"
+            echo "HAPIBLE_PASS=$SECRET_PASS" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "Secretul HAPIBLE_PASS lipseste: creez 3 conturi de candidat de unica folosinta"
+          PASS="CI-$(openssl rand -hex 8)!a1"
+          echo "::add-mask::$PASS"
+          TAG="$(date +%s)-${GITHUB_RUN_ID: -4}"
+          echo "username" > users.tmp
+          for i in 1 2 3; do
+            U="sl3_s26_ci${i}_${TAG}"
+            BODY=$(printf '{"name":"SL3 S26 CI %s","username":"%s","email":"%s@example.com","password":"%s","role":"candidate"}' "$i" "$U" "$U" "$PASS")
+            CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST https://apps.qualiadept.eu/hapible/api/register \
+                   -H "Content-Type: application/json" -d "$BODY")
+            echo "register $U -> $CODE $(cat resp.json)"
+            [ "$CODE" = "201" ] || exit 1
+            echo "$U" >> users.tmp
+          done
+          cp users.tmp jmeter/users.csv
+          cp users.tmp src/test/resources/data/users.csv
+          echo "HAPIBLE_PASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: Run JMeter (non-GUI)
+        working-directory: jmeter
+        run: |
+          jmeter -v | tail -n 3
+          jmeter -n -t hapible-load.jmx \
+            -Jpass="$HAPIBLE_PASS" -Jusers="$USERS" -Jramp="$RAMP" -Jduration="$DURATION" \
+            -l results.jtl -e -o raport_html
+
+      - name: Check errors and KPI (p95 < 3 s, 0% errors)
+        working-directory: jmeter
+        run: |
+          python3 - <<'EOF'
+          import csv, statistics
+          rows = list(csv.DictReader(open("results.jtl")))
+          errors = [r for r in rows if r["success"] != "true"]
+          times = sorted(int(r["elapsed"]) for r in rows)
+          p95 = times[int(len(times) * 0.95) - 1] if times else 0
+          print(f"Requests: {len(rows)}  Errors: {len(errors)}  p95: {p95} ms  avg: {statistics.mean(times):.0f} ms")
+          for r in errors[:10]:
+              print("  FAIL", r["label"], r["responseCode"], r["responseMessage"], r.get("failureMessage", ""))
+          assert rows, "Niciun request executat"
+          assert not errors, f"{len(errors)} request-uri au picat"
+          assert p95 < 3000, f"p95 = {p95} ms (KPI: < 3000 ms)"
+          EOF
+
+      - name: Upload JMeter report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jmeter-report
+          path: |
+            jmeter/raport_html/
+            jmeter/results.jtl
+
+  gatling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Prepare test users (secret HAPIBLE_PASS sau conturi noi)
+        env:
+          SECRET_PASS: ${{ secrets.HAPIBLE_PASS }}
+        run: |
+          if [ -n "$SECRET_PASS" ]; then
+            echo "Folosesc conturile din users.csv si secretul HAPIBLE_PASS"
+            echo "HAPIBLE_PASS=$SECRET_PASS" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "Secretul HAPIBLE_PASS lipseste: creez 3 conturi de candidat de unica folosinta"
+          PASS="CI-$(openssl rand -hex 8)!a1"
+          echo "::add-mask::$PASS"
+          TAG="$(date +%s)-${GITHUB_RUN_ID: -4}"
+          echo "username" > users.tmp
+          for i in 1 2 3; do
+            U="sl3_s26_ci${i}_${TAG}"
+            BODY=$(printf '{"name":"SL3 S26 CI %s","username":"%s","email":"%s@example.com","password":"%s","role":"candidate"}' "$i" "$U" "$U" "$PASS")
+            CODE=$(curl -s -o resp.json -w "%{http_code}" -X POST https://apps.qualiadept.eu/hapible/api/register \
+                   -H "Content-Type: application/json" -d "$BODY")
+            echo "register $U -> $CODE $(cat resp.json)"
+            [ "$CODE" = "201" ] || exit 1
+            echo "$U" >> users.tmp
+          done
+          cp users.tmp jmeter/users.csv
+          cp users.tmp src/test/resources/data/users.csv
+          echo "HAPIBLE_PASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: Run Gatling (mvn gatling:test)
+        run: mvn -B gatling:test -Dusers="$USERS" -Dramp="$RAMP" -Dduration="$DURATION"
+
+      - name: Upload Gatling report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gatling-report
+          path: target/gatling/
