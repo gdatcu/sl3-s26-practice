@@ -50,3 +50,20 @@ Usernamele din `users.csv` sunt conturi de **candidat** create special pentru cu
 
 hapible este un server de hosting partajat, nu un mediu dedicat de performanță: **maximum 10 utilizatori virtuali**.
 Nu rula teste de încărcare pe site-uri care nu sunt ale tale sau fără acordul administratorilor.
+
+## Pasul Apply (POST /apply) și rulările repetate
+
+Scriptul din CI acoperă **Login → Lista joburi → Detalii job** și nu aplică la joburi, ca să nu creeze aplicări reale la fiecare rulare.
+Dacă adaugi pasul Apply, ține cont că un candidat poate aplica **o singură dată** la un job:
+
+- prima aplicare → `201 {"success":"Application submitted","id":...}`
+- a doua, la același job → `409 {"error":"You have already applied to this job."}`
+
+La rulări repetate vei vedea 409 chiar de la prima iterație pentru joburile la care candidatul a aplicat deja (ex. `sl3_s26_cand1_eb58a4` are o aplicare la jobul 965). E comportamentul corect, nu un bug. Ștergi aplicarea cu `DELETE /hapible/api/apply` (parametrul `id`).
+
+## Bug-uri reale găsite pe hapible (decembrie 2026) – reparate
+
+1. **Schema drift (cod mai nou decât baza de date):** orice request cu token **valid** primea `500 {"error":"Database schema is out of date: run the SQL files in database/migrations/."}`, pentru că lipsea coloana `users.token_version`. Un token invalid era ignorat (request tratat ca anonim). Reparat prin rularea `database/migrations/001_job_details_and_security.sql`.
+2. **Rol gol pentru candidați:** login-ul răspundea `"role":"candidate"`, dar `GET /users` arăta `"role":""`, iar `POST /apply` dădea `403 You do not have permission to do that.` Coloana `users.role` de pe server nu accepta valoarea `candidate`. Reparat prin actualizarea coloanei și a conturilor.
+
+Ambele sunt descrise în Curs 26, secțiunea 4.4, ca exemple de bug report.
