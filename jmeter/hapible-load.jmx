@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Curs 26, Capitolul 4: test de incarcare pentru hapible (Login -> Lista joburi -> Detalii job).
      Rulare (non-GUI):
-       jmeter -n -t jmeter/hapible-load.jmx -Jpass=PAROLA -Jusers=5 -Jramp=30 -Jduration=60 -l results.jtl -e -o raport_html
+       jmeter -n -t jmeter/hapible-load.jmx -q jmeter/hapible.properties -Jpass=PAROLA -Jusers=5 -Jramp=30 -Jduration=60 -l results.jtl -e -o raport_html
      Parola NU se scrie in fisier: vine din linia de comanda (-Jpass) sau din GitHub Secrets (HAPIBLE_PASS). -->
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
