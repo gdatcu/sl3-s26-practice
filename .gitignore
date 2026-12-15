@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+jmeter/results.jtl
+jmeter/raport_html/
+jmeter.log
+.env
+cont_*.txt
