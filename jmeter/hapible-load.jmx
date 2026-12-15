@@ -96,17 +96,10 @@
             <hashTree/>
           </hashTree>
         </hashTree>
-        <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="Dupa login (cu token)"/>
+        <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="Navigare joburi (public)"/>
         <hashTree>
-          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Authorization: Bearer ${authToken}">
-            <collectionProp name="HeaderManager.headers">
-              <elementProp name="" elementType="Header">
-                <stringProp name="Header.name">Authorization</stringProp>
-                <stringProp name="Header.value">Bearer ${authToken}</stringProp>
-              </elementProp>
-            </collectionProp>
-          </HeaderManager>
-          <hashTree/>
+          <!-- GET /jobs este public: NU trimitem token-ul (vezi Curs 26, 4.4, Pasul 4).
+               Pentru endpoint-uri protejate adaugi aici un HTTP Header Manager: Authorization = Bearer ${authToken} -->
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /jobs (lista)">
             <stringProp name="HTTPSampler.path">/hapible/api/jobs?page=${__Random(1,5)}&amp;per_page=10</stringProp>
             <stringProp name="HTTPSampler.method">GET</stringProp>
