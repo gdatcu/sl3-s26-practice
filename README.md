@@ -20,6 +20,8 @@ pe API-ul **hapible** (https://apps.qualiadept.eu/hapible/api-docs/), construit 
 
 ## Rulare locală
 
+🪟 **Pe Windows, pas cu pas** (instalări, parola, comenzi PowerShell și Git Bash, depanare): [docs/VERIFICARE_WINDOWS.md](docs/VERIFICARE_WINDOWS.md)
+
 ```bash
 # JMeter (din folderul jmeter/)
 jmeter -n -t hapible-load.jmx -q hapible.properties -Jpass=PAROLA -Jusers=5 -Jramp=30 -Jduration=60 -l results.jtl -e -o raport_html
