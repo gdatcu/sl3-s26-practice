@@ -76,7 +76,7 @@ jobs:
         working-directory: jmeter
         run: |
           jmeter -v | tail -n 3
-          jmeter -n -t hapible-load.jmx \
+          jmeter -n -t hapible-load.jmx -q hapible.properties \
             -Jpass="$HAPIBLE_PASS" -Jusers="$USERS" -Jramp="$RAMP" -Jduration="$DURATION" \
             -l results.jtl -e -o raport_html
 
