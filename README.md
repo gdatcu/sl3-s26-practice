@@ -7,10 +7,10 @@ pe API-ul **hapible** (https://apps.qualiadept.eu/hapible/api-docs/), construit 
 |---|---|---|
 | Fișier | `jmeter/hapible-load.jmx` | `src/test/java/ro/hapible/perf/HapibleLoadSimulation.java` |
 | Date de test | `jmeter/users.csv` | `src/test/resources/data/users.csv` |
-| Rulare | `jmeter -n -t hapible-load.jmx -Jpass=... -l results.jtl -e -o raport_html` | `mvn gatling:test -Dpass=...` |
+| Rulare | `jmeter -n -t hapible-load.jmx -q hapible.properties -Jpass=... -l results.jtl -e -o raport_html` | `mvn gatling:test -Dpass=...` |
 | Raport | `jmeter/raport_html/index.html` | `target/gatling/*/index.html` |
 
-**Scenariul:** Login (`POST /hapible/api/auth`, o dată per utilizator) → lista de joburi (`GET /jobs?page=..`) → detaliile unui job ales aleator (`GET /jobs?id=..`), cu think time de 2–5 secunde.
+**Scenariul:** Login (`POST /hapible/api/auth`, o dată per utilizator) → profilul propriu cu token (`GET /hapible/api/users` + header `Authorization: Bearer <token>`, o dată per utilizator; verifică statusul 200 și `role = candidate`) → lista de joburi (`GET /jobs?page=..`) → detaliile unui job ales aleator (`GET /jobs?id=..`), cu think time de 2–5 secunde.
 
 **KPI-uri verificate automat:** p95 < 3 s și 0% erori (Capitolul 4.3).
 
@@ -34,8 +34,10 @@ mvn gatling:test -Dpass=PAROLA -Dusers=5 -Dramp=30 -Dduration=60
 
 | | Request-uri | Erori | p95 global |
 |---|---|---|---|
-| JMeter 5.6.3 | 69 | 0% | 519 ms |
-| Gatling 3.16.1 | 86 | 0% | 490 ms |
+| JMeter 5.6.3 | 72 | 0% | 590 ms |
+| Gatling 3.16.1 | 89 | 0% | 647 ms |
+
+Cifrele includ pasul autentificat `GET /users` (5/5 OK în ambele unelte). Fără el, în rularea de dimineață: JMeter 69 request-uri / p95 519 ms, Gatling 86 / p95 490 ms (Fig. 6 din material).
 
 Rapoartele HTML complete sunt în artifactele fiecărui run (`jmeter-report`, `gatling-report`).
 
@@ -53,7 +55,7 @@ Nu rula teste de încărcare pe site-uri care nu sunt ale tale sau fără acordu
 
 ## Pasul Apply (POST /apply) și rulările repetate
 
-Scriptul din CI acoperă **Login → Lista joburi → Detalii job** și nu aplică la joburi, ca să nu creeze aplicări reale la fiecare rulare.
+Scriptul din CI acoperă **Login → Profil (cu token) → Lista joburi → Detalii job** și nu aplică la joburi, ca să nu creeze aplicări reale la fiecare rulare.
 Dacă adaugi pasul Apply, ține cont că un candidat poate aplica **o singură dată** la un job:
 
 - prima aplicare → `201 {"success":"Application submitted","id":...}`
